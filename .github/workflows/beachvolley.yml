@@ -1,0 +1,45 @@
+# Workflow "Agente Beach Volley" - versione 1 (14/12/2026)
+# Da creare su GitHub con "Add file > Create new file", nome: .github/workflows/beachvolley.yml
+# Lancio SOLO A MANO (decisione di Gualtiero del 14/12/2026): Actions > Agente Beach Volley > Run workflow.
+# Secrets necessari nel repository: NOTION_TOKEN e NOTION_DATABASE_ID.
+name: Agente Beach Volley
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Solo prova? true = non scrive in Notion; false = lancio vero. Scrivi SOLO il valore."
+        default: "true"
+      solo_torneo:
+        description: "Numero VIS di un solo torneo (es. 8978 = Elite Gstaad 2026 uomini). Vuoto = tutti"
+        default: ""
+      data_inizio:
+        description: "Prima data dei tornei (AAAA-MM-GG)"
+        default: "2025-01-01"
+concurrency: agente-beachvolley     # un lancio alla volta: evita doppioni se lo avvii due volte
+jobs:
+  agente:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - name: Legge il VIS della FIVB e scrive in Notion
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          NOTION_DATABASE_ID: ${{ secrets.NOTION_DATABASE_ID }}
+          DRY_RUN: ${{ github.event.inputs.dry_run }}
+          SOLO_TORNEO: ${{ github.event.inputs.solo_torneo }}
+          DATA_INIZIO: ${{ github.event.inputs.data_inizio }}
+        run: python scrape_beachvolley.py
+      - name: Salva il rapporto (Artifacts)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapporto-beachvolley
+          path: |
+            rapporto_beachvolley.txt
+            prova_beachvolley.csv
+          if-no-files-found: warn
