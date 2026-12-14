@@ -1,0 +1,43 @@
+# Workflow "Sonda Beach Volley" - versione 2 (14/12/2026)
+# Da creare su GitHub con "Add file > Create new file", nome: .github/workflows/sonda.yml
+# Lancio a mano: Actions > Sonda Beach Volley > Run workflow.
+# Non scrive nulla in Notion: legge il VIS della FIVB e salva il rapporto negli Artifacts.
+name: Sonda Beach Volley
+on:
+  workflow_dispatch:
+    inputs:
+      data_inizio:
+        description: "Prima data dei tornei (AAAA-MM-GG). Scrivi SOLO il valore."
+        default: "2025-01-01"
+      livelli:
+        description: "Livelli separati da virgola. Vuoto = Elite16, World Series, Finals, Mondiali, Olimpiadi. tutti = anche Challenge e World Tour"
+        default: ""
+      solo_torneo:
+        description: "Numero VIS di un solo torneo per una prova veloce (es. 8978 = Elite Gstaad 2026 uomini). Vuoto = tutti"
+        default: ""
+jobs:
+  sonda:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - name: Interroga il VIS della FIVB
+        env:
+          DATA_INIZIO: ${{ github.event.inputs.data_inizio }}
+          LIVELLI: ${{ github.event.inputs.livelli }}
+          SOLO_TORNEO: ${{ github.event.inputs.solo_torneo }}
+        run: python sonda_beachvolley.py
+      - name: Salva il rapporto (Artifacts)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapporto-sonda-beachvolley
+          path: |
+            rapporto_sonda_bv.txt
+            tornei_bv.csv
+            campione_bv.csv
+          if-no-files-found: warn
